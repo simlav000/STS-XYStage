@@ -1,0 +1,94 @@
+REM****************************************************************************
+REM Standard Homing Routine
+REM
+REM This program performs the homing routine in order to establish the home 
+REM position (corresponding to the intersection of both reference marks)
+REM as (0, 0). After running this program, PR ("position relative") and PA 
+REM ("position absolute") commands may be safely executed.
+REM
+REM Contact: Simon Lavoie (simon.lavoie@mail.mcgill.ca)
+REM****************************************************************************
+
+REM REM: "Remark" - Doesn't get uploaded to controller, unlike comments.
+
+#AUTO
+REM WT: "Wait" - milliseconds
+WT 5000
+
+
+#MAIN
+REM MT: "Motor Type" - Define motor type for each axis.
+MT 1,1
+REM CE: "Configure Encoder" - Define encoder type on each axis.
+CE 2,0
+REM CN: "Configure" - Limit switch active low.
+CN-1
+
+REM ER: "Error Limit" - Set position error threshold.
+ER 1000,1000
+REM OE: "Off-on-Error" - Instructs motor to turn off if error occurs.
+OE 1,1
+
+REM PID: "Derivative, Proportional & Integral" - Set constants.
+KD 35,45
+KP 25,25
+KI 0.02,0.05
+
+REM SB: "Set Bit" - Turns off vertical axis brake.
+SB 1
+WT 1000
+
+REM SH: "Servo Here" - Turns on servo motors for A and B axes.
+SH AB
+
+REM JS: "Jump to Subroutine" - Jumps back when subroutine finished.
+JS #HOME_X
+JS #HOME_Y
+
+REM MG: "Message" - Prints to console.
+MG TIME, " ALL AXIS AT HOME"
+WT 5000
+
+REM DP: "Define Position" - Set current (home) position to (0, 0).
+DP* = 0
+
+#MOTION
+REM SP: "Set Speed".
+SP 5000, 5000
+REM AC: "Set Acceleration".
+AC 5000, 5000
+REM AC: "Set Deceleration".
+DC 5000, 5000
+
+MG "MOVING TO TARGET POSITION"
+REM PA: "Position Absolute" - Sets target position relative to home.
+REM BG: "Begin" - Executes motion.
+REM AM: "After Motion" - Wait until previous routines are completed.
+PA 511320,1076640; BG; AM 
+MG TIME, " AT Y TARGET"
+REM TP: "Tell Position" - Prints position to console?
+TP Y; TP X
+
+MG "HOMING ROUTINE COMPLETE"
+REM EN: "End" - Designates end of program.
+EN
+
+
+
+REM Search for X-axis reference mark.
+#HOME_X
+REM JG v: "Jog" - Move in direction continuously with speed v.
+REM FI X: "Find Index" - Listen for pulse corresponding to encoder mark.
+JG 10000;FIX;BGX;AMX
+MG "FOUND X-AXIS REFERENCE MARK"
+PR -10000;BGX;AMX
+REM EN: "End" - Ends subroutine and jumps back to caller.
+EN
+
+REM Search for Y-axis reference mark.
+#HOME_Y
+JG ,-10000;FIY;BGY;AMY
+MG "FOUND Y-AXIS REFERENCE MARK"
+PR ,-500;BGY;AMY
+REM -45500 to -500
+EN
